@@ -1,0 +1,150 @@
+/* All the styling for the page. The waveform is drawn in js/wav-editor/draw.js, with the colors below. */
+
+/* ---------- Colors ---------- */
+
+/* light-dark() picks its first value in light mode and its second in dark mode. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f2f1eb, #0d0e13);
+  --panel: light-dark(#ffffff, #1e2422);
+  --line: light-dark(#cfd6d3, #38413e);
+  --text: light-dark(#17201d, #e6ecea);
+  --muted: light-dark(#56635f, #9aa8a3);
+  --accent: light-dark(#0b6e58, #4cc9a7);
+  --on-accent: light-dark(#ffffff, #0c1a16);
+
+  /* The header, in the same olive ink as the other jsnwng.dev projects */
+  --ink: light-dark(#3c402f, #f2ebdc);
+  --ink-soft: light-dark(#5f624f, #a2a686);
+
+  /* The waveform: outside the selection, the selection's shading, and the playhead */
+  --wave-off: light-dark(#a9b4b0, #55615d);
+  --select: light-dark(#0b6e5818, #4cc9a71c);
+  --playhead: light-dark(#c2410c, #ff9a5c);
+
+  --error: light-dark(#b42318, #ff8f85);
+}
+
+/* ---------- Basics ---------- */
+
+* { box-sizing: border-box; }
+
+/* Otherwise a rule that sets `display` would win over the hidden attribute. */
+[hidden] { display: none !important; }
+
+/* One typewriter typeface for everything, the waveform's time labels included. It is one that computers
+   already have, because loading a web font from elsewhere would mean contacting another server. */
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Courier Prime", "Courier New", Courier, monospace; }
+main { max-width: 1100px; margin: 0 auto; padding: 56px 20px 24px; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+
+/* Drawing, text, then the Open button */
+header { display: grid; grid-template-columns: 168px 1fr auto; gap: 16px 24px; align-items: center; margin-bottom: 28px; }
+.home { position: absolute; top: 16px; left: 16px; color: var(--ink-soft); font-size: 13px; line-height: 18px; text-decoration: none; }
+.home:hover { color: var(--ink); }
+.drawing { width: 100%; fill: var(--bg); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
+h1 { margin: 0 0 8px; color: var(--ink); font-size: 28px; line-height: 32px; font-weight: 700; }
+.intro p { max-width: 40em; margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 20px; }
+
+/* Narrow screens: a smaller drawing, and the button on its own row. */
+@media (max-width: 760px) {
+  header { grid-template-columns: 112px 1fr; }
+  #open { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* Phones: the description gets the full width, under the drawing and title. `display: contents` lets the
+   title and description take their own places in the header's grid. */
+@media (max-width: 560px) {
+  header { gap: 12px 16px; }
+  .intro { display: contents; }
+  h1 { margin: 0; }
+  .intro p { grid-column: 1 / -1; }
+}
+
+/* ---------- Buttons ---------- */
+
+button, input { font: inherit; color: inherit; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+/* Icons are outlines in the color of the button's text. Solid ones set their own fill in index.html. */
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* An on/off button that is on */
+button[aria-pressed=true] { background: linear-gradient(var(--select), var(--select)), var(--panel); border-color: var(--accent); color: var(--accent); }
+
+/* The label changes to Stop while playing. A fixed width keeps the buttons beside it from moving. */
+[data-command=togglePlaySelection] { min-width: 150px; }
+
+/* ---------- Opening a file ---------- */
+
+#drop { border: 2px dashed var(--line); border-radius: 10px; padding: 88px 20px; text-align: center; background: var(--panel); }
+#drop p { margin: 0 0 16px; color: var(--muted); }
+
+/* While a file is being dragged over the window */
+body.dragging #drop, body.dragging #wave { outline: 3px solid var(--accent); }
+
+/* ---------- Waveform ---------- */
+
+#name { font-weight: 600; overflow-wrap: anywhere; }
+.info { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 10px; }
+
+/* touch-action: none hands touches to the app, so a finger can drag without scrolling the page. */
+#wave { display: block; width: 100%; height: 280px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: text; }
+
+/* ---------- Playback row ---------- */
+
+/* Time on the left, transport in the exact center, view buttons on the right */
+.playback { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px 14px; align-items: center; margin-top: 14px; }
+.transport { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.view { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; }
+
+/* tabular-nums gives every digit the same width, so the time doesn't jitter as it runs. */
+.clock { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock .muted { font-size: 15px; font-weight: 400; }
+
+.step { flex-direction: column; gap: 0; width: 54px; padding: 5px 0; font-size: 12px; line-height: 1.3; background: none; border-color: transparent; }
+#playButton { width: 54px; height: 54px; margin: 0 6px; padding: 0; border-radius: 50%; border-color: var(--text); background: var(--text); color: var(--bg); }
+#playButton .icon { width: 26px; height: 26px; }
+
+/* Not enough room for all three side by side: the transport gets its own row on top. */
+@media (max-width: 1060px) {
+  .playback { grid-template-columns: auto 1fr; }
+  .transport { grid-column: 1 / -1; grid-row: 1; }
+}
+
+/* Phones: everything centered, one thing per row. */
+@media (max-width: 560px) {
+  .playback { grid-template-columns: 1fr; text-align: center; }
+  .view { justify-content: center; }
+}
+
+/* ---------- Selection box ---------- */
+
+/* A line of controls that wraps when it has to. A spacer pushes what follows it to the right. */
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 14px; }
+.spacer { flex: 1; }
+
+.selection { margin-top: 14px; padding: 14px 16px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.selection .row { margin-top: 10px; }
+.selection .actions { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.selection-title { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+
+label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+input[type=text] { width: 118px; padding: 6px 9px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#selLength { font-variant-numeric: tabular-nums; }
+
+/* ---------- Messages and help ---------- */
+
+/* Keeps its height while empty, so a message doesn't push the page around. */
+#status { min-height: 24px; margin: 12px 0 0; }
+#status.error { color: var(--error); }
+
+kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.help { margin-top: 18px; line-height: 2; }

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAV Trimmer</title>
+<meta name="description" content="Trim WAV files without losing quality. Everything stays in your browser: your audio is never uploaded to a server.">
+<!-- Backs up the privacy promise: connect-src 'none' stops scripts on this page from making
+     requests, and the rest closes other ways data could leave or outside content could get in. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- A waveform with the playhead. It is written inline because the policy above only allows inline images.
+     favicon.ico is the same picture, for browsers that don't support SVG icons. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e58'/%3E%3Cpath d='M4 12h2v8H4zM26 14h2v4h-2z' fill='%238fc4b5'/%3E%3Cpath d='M8 10h4v12H8zM20 12h4v8h-4z' fill='%23fff'/%3E%3Cpath d='M10 4h12l-4 5v14l4 5H10l4-5V9z' fill='%23ff9a5c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- The page starts with only the drop area showing. view.js shows the editor once a file is open.
+     Buttons with data-command run the command of that name from commands.js. -->
+
+<!-- Icons, defined once and shown with <use href="#icon-name">. They take the color of their button's text. -->
+<svg hidden>
+  <symbol id="icon-open" viewBox="0 0 24 24"><path d="M3 19V6h6l2 3h10v10z"/></symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5v14l12-7z"/></symbol>
+  <symbol id="icon-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h2v14H7zM15 5h2v14h-2z"/></symbol>
+  <symbol id="icon-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></symbol>
+  <symbol id="icon-step-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="icon-step-forward" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="icon-skip-back" viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M19 5l-7 7 7 7"/></symbol>
+  <symbol id="icon-skip-forward" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></symbol>
+  <symbol id="icon-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.4 7.8 20 17.5M8.4 16.2 20 6.5"/></symbol>
+  <symbol id="icon-delete" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></symbol>
+  <symbol id="icon-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20M10.5 8v5M8 10.5h5"/></symbol>
+  <symbol id="icon-fit" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></symbol>
+  <symbol id="icon-snap" viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/></symbol>
+  <symbol id="icon-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></symbol>
+</svg>
+<a class="home" href="https://jsnwng.dev/">jsnwng.dev</a>
+<main>
+  <header>
+    <!-- A waveform on a slab, with the part to keep lifted out. Each path is one box, drawn back to front. Boxes
+         are filled with the page color, so nearer ones hide the lines behind them. -->
+    <svg class="drawing" viewBox="0 0 196 112" aria-hidden="true">
+      <path d="M26.3 38.6 65 49.7 40.2 65.7 1.5 54.6zM1.5 54.6 40.2 65.7 40.2 72.7 1.5 61.6zM40.2 65.7 65 49.7 65 56.7 40.2 72.7z"/>
+      <path d="M22.7 38.1 27.2 39.4 18.6 45 14.1 43.7zM14.1 43.7 18.6 45 18.6 52 14.1 50.7zM18.6 45 27.2 39.4 27.2 46.4 18.6 52z"/>
+      <path d="M32.6 33.9 37.1 35.2 28.5 40.8 24 39.5zM24 39.5 28.5 40.8 28.5 54.8 24 53.5zM28.5 40.8 37.1 35.2 37.1 49.2 28.5 54.8z"/>
+      <path d="M42.5 40.8 47 42.1 38.4 47.7 33.9 46.4zM33.9 46.4 38.4 47.7 38.4 57.7 33.9 56.4zM38.4 47.7 47 42.1 47 52.1 38.4 57.7z"/>
+      <path d="M52.4 48.6 56.9 49.9 48.3 55.5 43.8 54.2zM43.8 54.2 48.3 55.5 48.3 60.5 43.8 59.2zM48.3 55.5 56.9 49.9 56.9 54.9 48.3 60.5z"/>
+      <path d="M71.3 25.6 149.6 48.2 124.8 64.2 46.5 41.6zM46.5 41.6 124.8 64.2 124.8 71.2 46.5 48.6zM124.8 64.2 149.6 48.2 149.6 55.2 124.8 71.2z"/>
+      <path d="M67.7 21.1 72.2 22.4 63.6 28 59.1 26.7zM59.1 26.7 63.6 28 63.6 39 59.1 37.7zM63.6 28 72.2 22.4 72.2 33.4 63.6 39z"/>
+      <path d="M77.6 11.9 82.1 13.2 73.5 18.8 69 17.5zM69 17.5 73.5 18.8 73.5 41.8 69 40.5zM73.5 18.8 82.1 13.2 82.1 36.2 73.5 41.8z"/>
+      <path d="M87.5 2.8 92 4.1 83.4 9.7 78.9 8.4zM78.9 8.4 83.4 9.7 83.4 44.7 78.9 43.4zM83.4 9.7 92 4.1 92 39.1 83.4 44.7z"/>
+      <path d="M97.4 13.6 101.9 14.9 93.3 20.5 88.8 19.2zM88.8 19.2 93.3 20.5 93.3 47.5 88.8 46.2zM93.3 20.5 101.9 14.9 101.9 41.9 93.3 47.5z"/>
+      <path d="M107.3 1.5 111.8 2.8 103.2 8.4 98.7 7.1zM98.7 7.1 103.2 8.4 103.2 50.4 98.7 49.1zM103.2 8.4 111.8 2.8 111.8 44.8 103.2 50.4z"/>
+      <path d="M117.2 16.4 121.7 17.7 113.1 23.3 108.6 22zM108.6 22 113.1 23.3 113.1 53.3 108.6 52zM113.1 23.3 121.7 17.7 121.7 47.7 113.1 53.3z"/>
+      <path d="M127.1 30.2 131.6 31.5 123 37.1 118.5 35.8zM118.5 35.8 123 37.1 123 56.1 118.5 54.8zM123 37.1 131.6 31.5 131.6 50.5 123 56.1z"/>
+      <path d="M137 43.1 141.5 44.4 132.9 50 128.4 48.7zM128.4 48.7 132.9 50 132.9 59 128.4 57.7zM132.9 50 141.5 44.4 141.5 53.4 132.9 59z"/>
+      <path d="M155.9 76 194.6 87.2 169.8 103.2 131.1 92zM131.1 92 169.8 103.2 169.8 110.2 131.1 99zM169.8 103.2 194.6 87.2 194.6 94.2 169.8 110.2z"/>
+      <path d="M152.3 76.5 156.8 77.8 148.2 83.4 143.7 82.1zM143.7 82.1 148.2 83.4 148.2 89.4 143.7 88.1zM148.2 83.4 156.8 77.8 156.8 83.8 148.2 89.4z"/>
+      <path d="M162.2 72.4 166.7 73.7 158.1 79.3 153.6 78zM153.6 78 158.1 79.3 158.1 92.3 153.6 91zM158.1 79.3 166.7 73.7 166.7 86.7 158.1 92.3z"/>
+      <path d="M172.1 80.2 176.6 81.5 168 87.1 163.5 85.8zM163.5 85.8 168 87.1 168 95.1 163.5 93.8zM168 87.1 176.6 81.5 176.6 89.5 168 95.1z"/>
+      <path d="M182 87.1 186.5 88.4 177.9 94 173.4 92.7zM173.4 92.7 177.9 94 177.9 98 173.4 96.7zM177.9 94 186.5 88.4 186.5 92.4 177.9 98z"/>
+    </svg>
+    <div class="intro">
+      <h1>wav trimmer</h1>
+      <p>Trim WAV files without losing quality. Everything stays in your browser: your audio is never uploaded to a server, so your recordings are safe and private.</p>
+    </div>
+    <button id="open"><svg class="icon" aria-hidden="true"><use href="#icon-open"/></svg>Open WAV…</button>
+    <input type="file" id="file" accept=".wav,.wave,audio/wav" hidden>
+  </header>
+
+  <div id="drop">
+    <p>Drop a WAV file here. It stays on your computer.</p>
+    <button class="primary" id="open2"><svg class="icon" aria-hidden="true"><use href="#icon-open"/></svg>Choose a file</button>
+  </div>
+
+  <section id="editor" hidden>
+    <div class="info"><span id="name"></span><span id="format" class="muted"></span></div>
+    <canvas id="wave" aria-label="Waveform. Use the Start and End fields to select by keyboard."></canvas>
+
+    <!-- Playback, and which part of the waveform is in view -->
+    <div class="playback" role="group" aria-label="Playback and view">
+      <div class="clock"><span id="elapsed" title="Playhead position"></span> <span class="muted">/ <span id="total" title="Total length"></span></span></div>
+      <div class="transport">
+        <button class="step" data-command="skipBack" aria-label="Back 100 milliseconds" title="Back 100 ms (Shift+Left)"><svg class="icon" aria-hidden="true"><use href="#icon-skip-back"/></svg>100 ms</button>
+        <button class="step" data-command="stepBack" aria-label="Back 1 milliseconds" title="Back 1 ms (Left)"><svg class="icon" aria-hidden="true"><use href="#icon-step-back"/></svg>1 ms</button>
+        <button id="playButton" data-command="togglePlay" aria-label="Play"><svg class="icon" aria-hidden="true"><use id="playIcon" href="#icon-play"/></svg></button>
+        <button class="step" data-command="stepForward" aria-label="Forward 1 milliseconds" title="Forward 1 ms (Right)"><svg class="icon" aria-hidden="true"><use href="#icon-step-forward"/></svg>1 ms</button>
+        <button class="step" data-command="skipForward" aria-label="Forward 100 milliseconds" title="Forward 100 ms (Shift+Right)"><svg class="icon" aria-hidden="true"><use href="#icon-skip-forward"/></svg>100 ms</button>
+      </div>
+      <div class="view">
+        <button data-command="zoomToSelection"><svg class="icon" aria-hidden="true"><use href="#icon-zoom"/></svg>Zoom to selection</button>
+        <button data-command="showAll"><svg class="icon" aria-hidden="true"><use href="#icon-fit"/></svg>Show all</button>
+      </div>
+    </div>
+
+    <!-- The selection: where it is, then what to do with it -->
+    <section class="selection" aria-labelledby="selHeading">
+      <div class="selection-title"><h2 id="selHeading">Selection</h2><span id="selLength" class="muted"></span></div>
+      <div class="row">
+        <label>Start<input type="text" id="start" spellcheck="false" autocomplete="off"></label>
+        <label>End<input type="text" id="end" spellcheck="false" autocomplete="off"></label>
+        <button id="snapButton" data-command="toggleSnap" aria-pressed="true" title="Snap dragged edges to the playhead"><svg class="icon" aria-hidden="true"><use href="#icon-snap"/></svg>Snap</button>
+      </div>
+      <div class="row actions">
+        <button data-command="togglePlaySelection"><svg class="icon" aria-hidden="true"><use id="playSelectionIcon" href="#icon-play"/></svg><span id="playSelectionLabel">Play selection</span></button>
+        <button data-command="keepSelection"><svg class="icon" aria-hidden="true"><use href="#icon-cut"/></svg>Keep selection only</button>
+        <button data-command="deleteSelection"><svg class="icon" aria-hidden="true"><use href="#icon-delete"/></svg>Delete selection</button>
+        <button data-command="undo"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg>Undo</button>
+        <span class="spacer"></span>
+        <button data-command="save" class="primary"><svg class="icon" aria-hidden="true"><use href="#icon-save"/></svg><span id="saveLabel">Save WAV</span></button>
+      </div>
+    </section>
+
+    <div class="help muted">
+      Drag on the waveform to select, or drag either edge to adjust. Click to move the playhead, or drag one of its triangles. Dragged edges snap to it while Snap is on. Double-click to select everything. Scroll to zoom.<br>
+      <kbd>Space</kbd> play or pause &nbsp; <kbd>Shift</kbd> <kbd>Space</kbd> play selection &nbsp; <kbd>←</kbd> <kbd>→</kbd> move playhead 1 ms, with <kbd>Shift</kbd> 100 ms &nbsp; <kbd>I</kbd> start at playhead &nbsp; <kbd>O</kbd> end at playhead &nbsp; <kbd>S</kbd> snap on or off &nbsp;
+      <kbd>Ctrl</kbd> <kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> in a time field nudges 10 ms
+    </div>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+
+<script>
+  // Browsers block ES modules on pages opened from disk, so explain instead of showing dead buttons.
+  if (location.protocol === 'file:') {
+    document.getElementById('status').textContent = 'This page has to be served by a web server. See the README for how to run it locally.';
+  }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
