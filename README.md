@@ -93,6 +93,8 @@ A WAV file is a series of labeled chunks holding little-endian binary numbers. [
 - **Decode samples.** `decode` turns each sample into a number from -1 to 1, using methods such as `getInt16` and `getFloat32`. There is no 24-bit method, so those samples are assembled from a 16-bit and an 8-bit read.
 - **Write the new header.** `buildWav` copies the original format and the remaining audio bytes, then uses `setUint32` to fill in the new sizes.
 
+<img src="docs/editing-pipeline.png" width="560" alt="How an edit works: the WAV reader finds the audio, the original bytes are trimmed or cut without re-encoding, and the WAV writer adds a header with the new sizes before download.">
+
 A trim is a new view of the same bytes, with nothing copied. A delete copies the bytes on either side of the cut into a new array. Both cut on whole frames (one sample from every channel), so channels never drift out of step.
 
 ### Playback: `AudioContext`
