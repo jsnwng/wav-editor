@@ -1,6 +1,8 @@
-# WAV Trimmer
+# WAV Editor
 
 Trim WAV files in your browser without re-encoding them.
+
+**[Try it: wav-editor.jsnwng.dev](https://wav-editor.jsnwng.dev/)**
 
 **Your audio never leaves your computer.** There is no upload and no server processing your files. Opening, editing, playback and saving all happen in your browser.
 
